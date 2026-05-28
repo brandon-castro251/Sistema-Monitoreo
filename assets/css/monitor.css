@@ -1,0 +1,181 @@
+body.monitor-dark {
+    background: #0b1220;
+    color: #eaf4ff;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.monitor-container {
+    max-width: 1400px;
+    margin: 30px auto;
+    padding: 0 15px;
+}
+
+.monitor-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 20px;
+}
+
+.monitor-subtitle {
+    color: #8fb8ff;
+    font-size: 0.95rem;
+    margin-bottom: 30px;
+}
+
+.monitor-card {
+    background: linear-gradient(180deg, #111a2e 0%, #0d1528 100%);
+    border: 1px solid rgba(77, 148, 255, 0.25);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.monitor-card-header {
+    background: linear-gradient(90deg, #0f1b33 0%, #12284e 100%);
+    color: #ffffff;
+    padding: 14px 18px;
+    font-weight: 600;
+    font-size: 1rem;
+    border-bottom: 1px solid rgba(77, 148, 255, 0.18);
+}
+
+.monitor-card-body {
+    padding: 18px;
+}
+
+.monitor-video-wrap {
+    background: #000;
+    width: 640px;
+    height: 480px;
+    margin: 0 auto;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(77, 148, 255, 0.20);
+    box-shadow: 0 0 20px rgba(0, 153, 255, 0.12);
+}
+
+.monitor-video-wrap img {
+    width: 640px;
+    height: 480px;
+    display: block;
+    object-fit: fill;
+}
+
+.monitor-stat-card {
+    background: linear-gradient(180deg, #13203a 0%, #0d172b 100%);
+    border: 1px solid rgba(0, 174, 255, 0.22);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    height: 100%;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+}
+
+.monitor-stat-label {
+    font-size: 0.85rem;
+    color: #8fb8ff;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.monitor-stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.monitor-info-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.monitor-info-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    color: #d8e7ff;
+}
+
+.monitor-info-list li:last-child {
+    border-bottom: 0;
+}
+
+.monitor-info-list strong {
+    color: #7dc8ff;
+}
+
+.monitor-badge {
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.badge-normal {
+    background: rgba(40, 167, 69, 0.18);
+    color: #7dff9a;
+    border: 1px solid rgba(40, 167, 69, 0.30);
+}
+
+.badge-precaucion {
+    background: rgba(255, 193, 7, 0.16);
+    color: #ffd86b;
+    border: 1px solid rgba(255, 193, 7, 0.30);
+}
+
+.badge-peligro {
+    background: rgba(220, 53, 69, 0.18);
+    color: #ff8d9a;
+    border: 1px solid rgba(220, 53, 69, 0.30);
+}
+
+.monitor-panel-dark {
+    background: rgba(7, 13, 25, 0.7);
+    border: 1px solid rgba(0, 174, 255, 0.14);
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.monitor-btn-primary {
+    background: linear-gradient(90deg, #0d6efd 0%, #00b7ff 100%);
+    border: 0;
+    color: white;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 10px 16px;
+}
+
+.monitor-btn-primary:hover {
+    opacity: 0.92;
+    color: white;
+}
+
+.monitor-btn-danger {
+    background: linear-gradient(90deg, #dc3545 0%, #ff5c7a 100%);
+    border: 0;
+    color: white;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 10px 16px;
+}
+
+.monitor-btn-danger:hover {
+    opacity: 0.92;
+    color: white;
+}
+
+@media (max-width: 900px) {
+    .monitor-video-wrap {
+        width: 100%;
+        height: auto;
+    }
+
+    .monitor-video-wrap img {
+        width: 100%;
+        height: auto;
+    }
+}

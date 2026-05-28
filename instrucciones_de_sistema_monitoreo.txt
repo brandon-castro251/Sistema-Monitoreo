@@ -1,0 +1,824 @@
+INSTRUCCIONES ACTUALIZADAS PARA PROBAR EL SISTEMA DE MONITOREO DE CHOFERES
+
+====================================================
+1. DESCRIPCIÓN GENERAL DEL SISTEMA
+====================================================
+
+Este sistema simula un monitoreo inteligente de choferes de tráileres.
+
+Componentes principales:
+
+1. Sistema web en PHP MVC.
+2. Base de datos MySQL/MariaDB en XAMPP.
+3. IA en Python para detectar somnolencia.
+4. Cámara transmitida desde Python por Flask.
+5. Alertas en tiempo real en el panel del monitor.
+6. Popup de alerta para el monitor.
+7. Notificación por Telegram al celular del monitor.
+8. Sonidos en la computadora que simula el camión.
+9. Voz integrada entre monitor y computadora del camión usando Python y Socket.IO.
+10. Cámara ligada al vehículo/camión, no al viaje.
+11. Python trabaja con ID del vehículo y busca automáticamente el viaje activo.
+
+
+====================================================
+2. REQUISITOS GENERALES
+====================================================
+
+Para probar el sistema se necesita:
+
+1. XAMPP instalado.
+2. Apache activo.
+3. MySQL activo.
+4. PHP incluido con XAMPP.
+5. Python 3.11 de 64 bits.
+6. Navegador web.
+7. Cámara USB o cámara integrada.
+8. Micrófono en la computadora del monitor.
+9. Micrófono y bocinas en la computadora que simula el camión.
+10. Internet si se usará Telegram.
+11. Todos los equipos en la misma red WiFi si se hará prueba local.
+
+
+====================================================
+3. VERSIÓN RECOMENDADA DE PYTHON
+====================================================
+
+Usar Python 3.11.
+
+No usar Python 3.14 porque puede dar problemas con MediaPipe.
+
+Para ver versiones instaladas:
+
+    py -0
+
+Para ejecutar usando Python 3.11:
+
+    py -3.11 detector_somnolencia.py
+
+
+====================================================
+4. LIBRERÍAS DE PYTHON NECESARIAS
+====================================================
+
+Instalar todo con este comando:
+
+    py -3.11 -m pip install opencv-python mediapipe==0.10.14 requests flask playsound==1.2.2 flask-socketio sounddevice numpy
+
+Librerías y uso:
+
+    opencv-python       Cámara y procesamiento de imagen.
+    mediapipe==0.10.14  Detección de rostro, ojos y cabeza.
+    requests            Enviar datos a PHP y consultar APIs.
+    flask               Transmitir cámara por /video_feed.
+    playsound==1.2.2    Reproducir sonidos de alerta/conexión.
+    flask-socketio      Comunicación de voz monitor ↔ Python del camión.
+    sounddevice         Micrófono y bocinas de la PC del camión.
+    numpy               Manejo de audio en formato numérico.
+
+Para comprobar MediaPipe:
+
+    py -3.11 -c "import mediapipe as mp; print(mp.solutions.face_mesh)"
+
+Para comprobar Flask:
+
+    py -3.11 -c "from flask import Flask, Response; print('Flask funciona')"
+
+Para comprobar sounddevice:
+
+    py -3.11 -c "import sounddevice as sd; print(sd.query_devices())"
+
+
+====================================================
+5. UBICACIÓN DEL PROYECTO
+====================================================
+
+El proyecto debe estar dentro de htdocs:
+
+    C:\xampp\htdocs\SistemaMonitoreoTrailers
+
+URL local:
+
+    http://localhost/SistemaMonitoreoTrailers
+
+
+====================================================
+6. CONFIGURACIÓN DE BASE DE DATOS
+====================================================
+
+1. Abrir XAMPP.
+2. Iniciar Apache.
+3. Iniciar MySQL.
+4. Abrir phpMyAdmin.
+5. Importar el SQL completo actualizado.
+6. La base de datos debe llamarse:
+
+    monitoreo_trailers
+
+Archivo de conexión:
+
+    config/Database.php
+
+Configuración típica de XAMPP:
+
+    host: localhost
+    database: monitoreo_trailers
+    username: root
+    password: vacío
+
+
+====================================================
+7. USUARIO INICIAL
+====================================================
+
+Después de importar la base de datos:
+
+    Usuario: admin
+    Contraseña: admin123
+
+Desde el admin se pueden crear:
+
+    - operadores
+    - monitores
+    - choferes
+    - rutas
+    - vehículos
+    - cámaras
+    - viajes
+
+
+====================================================
+8. ROLES DEL SISTEMA
+====================================================
+
+Admin:
+    Administra usuarios, rutas, vehículos, viajes y auditoría.
+
+Operador:
+    Registra viajes.
+    Completa/finaliza viajes.
+    Los viajes inician como en_ruta.
+
+Monitor:
+    Ve viajes asignados activos.
+    Recibe popup de alerta.
+    Ve historial de alertas.
+    Entra a detalle del viaje.
+    Puede atender alertas.
+    Puede iniciar comunicación de voz.
+
+Chofer:
+    No necesita usar la web en la simulación final.
+    La computadora del camión ejecuta Python.
+
+
+====================================================
+9. ESTADOS DE VIAJE
+====================================================
+
+Estados usados:
+
+    en_ruta
+    retraso
+    finalizado
+    cancelado
+    emergencia
+
+Reglas:
+
+1. Cuando operador crea viaje:
+       estado = en_ruta
+       activo = 1
+
+2. Si pasa la fecha estimada de llegada y no finalizó:
+       estado = retraso
+
+3. Si operador completa viaje:
+       estado = finalizado
+       activo = 0
+
+4. Si admin cancela viaje:
+       estado = cancelado
+       activo = 0
+
+5. Monitor solo ve viajes:
+       en_ruta
+       retraso
+       emergencia
+
+6. Monitor no ve viajes:
+       finalizado
+       cancelado
+
+
+====================================================
+10. CONFIGURACIÓN DE IP EN RED LOCAL
+====================================================
+
+Si otro equipo accede al sistema, no usar localhost.
+
+En la PC con XAMPP:
+
+    ipconfig
+
+Buscar IPv4, ejemplo:
+
+    192.168.11.2
+
+Desde otra computadora:
+
+    http://192.168.11.2/SistemaMonitoreoTrailers
+
+Si no abre:
+
+    - Revisar Apache encendido.
+    - Revisar firewall.
+    - Revisar que ambos equipos estén en la misma red.
+    - Revisar IP correcta.
+
+
+====================================================
+11. CONFIGURAR CÁMARA POR VEHÍCULO
+====================================================
+
+La cámara pertenece al vehículo/camión.
+
+En la tabla camaras, url_stream debe apuntar a la computadora donde corre Python.
+
+Ejemplo:
+
+    http://192.168.11.5:5000/video_feed
+
+Actualizar en MySQL:
+
+    UPDATE camaras
+    SET url_stream = 'http://IP_CAMION:5000/video_feed'
+    WHERE id_vehiculo = 1;
+
+No usar localhost si se verá desde otra computadora.
+
+Incorrecto para red local:
+
+    http://localhost:5000/video_feed
+
+Correcto:
+
+    http://IP_CAMION:5000/video_feed
+
+
+====================================================
+12. CONFIGURAR PYTHON SI XAMPP ESTÁ EN OTRA PC
+====================================================
+
+En detector_somnolencia.py revisar estas URLs:
+
+    API_URL
+    API_VIAJE_ACTIVO
+    API_ESTADO_CHOFER
+
+Si Python corre en la misma PC que XAMPP:
+
+    http://localhost/SistemaMonitoreoTrailers/...
+
+Si Python corre en otra computadora:
+
+    http://IP_XAMPP/SistemaMonitoreoTrailers/...
+
+Ejemplo:
+
+    API_URL = "http://192.168.11.2/SistemaMonitoreoTrailers/api/recibir_datos.php"
+    API_VIAJE_ACTIVO = "http://192.168.11.2/SistemaMonitoreoTrailers/api/obtener_viaje_activo.php"
+    API_ESTADO_CHOFER = "http://192.168.11.2/SistemaMonitoreoTrailers/api/obtener_estado_chofer.php"
+
+
+====================================================
+13. EJECUTAR DETECTOR DE SOMNOLENCIA
+====================================================
+
+Abrir CMD en:
+
+    C:\xampp\htdocs\SistemaMonitoreoTrailers\python
+
+Ejecutar:
+
+    py -3.11 detector_somnolencia.py
+
+El programa pedirá:
+
+    ID del vehículo/camión a monitorear:
+
+Escribir el ID del vehículo que tenga viaje activo.
+
+El detector hace:
+
+    - Lee cámara.
+    - Detecta ojos cerrados.
+    - Detecta cabeceo.
+    - Detecta ojos no visibles.
+    - Evita parpadeos normales.
+    - Evita alertas por mirar abajo por poco tiempo.
+    - Transmite cámara en puerto 5000.
+    - Levanta servidor de voz en puerto 5001.
+    - Envía monitoreo y alertas a PHP.
+    - Reproduce sonidos de alerta/conexión/desconexión.
+    - Usa micrófono y bocinas de la PC del camión.
+
+Cámara:
+
+    http://IP_CAMION:5000/video_feed
+
+Voz:
+
+    http://IP_CAMION:5001
+
+
+====================================================
+14. ARCHIVOS DE AUDIO EN PYTHON
+====================================================
+
+Crear carpeta:
+
+    python/audio/
+
+Debe contener:
+
+    alerta.mp3
+    monitor_conectado.mp3
+    monitor_desconectado.mp3
+
+Uso:
+
+    alerta.mp3
+        Suena cuando hay alerta activa y el monitor no está conectado.
+
+    monitor_conectado.mp3
+        Suena cuando el monitor entra al detalle del viaje.
+
+    monitor_desconectado.mp3
+        Suena cuando el monitor sale del detalle del viaje.
+
+
+====================================================
+15. VIAJE ACTIVO POR VEHÍCULO
+====================================================
+
+Python ya no trabaja con id_viaje directamente.
+
+Flujo:
+
+    Python recibe id_vehiculo
+    PHP busca viaje activo de ese vehículo
+    Python manda datos a ese viaje
+
+API:
+
+    api/obtener_viaje_activo.php
+
+Prueba:
+
+    http://localhost/SistemaMonitoreoTrailers/api/obtener_viaje_activo.php?id_vehiculo=1
+
+Debe responder:
+
+    {"success":true,"id_viaje":1}
+
+El viaje debe estar:
+
+    activo = 1
+
+Estado permitido:
+
+    en_ruta
+    retraso
+    emergencia
+
+
+====================================================
+16. MONITOREO WEB
+====================================================
+
+Flujo de prueba:
+
+1. Entrar como operador.
+2. Crear viaje.
+3. Asignar chofer.
+4. Asignar monitor.
+5. Asignar vehículo con cámara.
+6. Entrar como monitor.
+7. Ir a Monitoreo.
+8. Abrir detalle.
+9. Ejecutar Python.
+10. Ver en detalle:
+       - cámara
+       - fatiga
+       - ojos
+       - cabeceo
+       - estado IA
+       - alerta activa
+       - voz
+
+
+====================================================
+17. ALERTAS
+====================================================
+
+Cuando Python detecta peligro:
+
+    Python -> api/recibir_datos.php -> MySQL -> popup monitor -> Telegram
+
+La alerta se guarda en:
+
+    alertas
+
+El sistema evita alertas repetidas:
+
+    Solo una alerta activa por viaje hasta que se atienda.
+
+El monitor puede atenderla en detalle del viaje.
+
+Estados:
+
+    atendida = 0  En proceso
+    atendida = 1  Atendida
+
+
+====================================================
+18. POPUP DEL MONITOR
+====================================================
+
+El popup aparece si:
+
+    - La alerta pertenece a un viaje asignado al monitor.
+    - La alerta está en proceso.
+    - El monitor no está ya en el detalle del mismo viaje.
+
+API:
+
+    api/alerta_monitor.php
+
+Prueba estando logueado como monitor:
+
+    http://localhost/SistemaMonitoreoTrailers/api/alerta_monitor.php
+
+Debe responder:
+
+    hay_alerta: true
+
+si hay alerta activa.
+
+
+====================================================
+19. HISTORIAL DE ALERTAS
+====================================================
+
+Ruta:
+
+    Monitor -> Alertas
+
+Muestra:
+
+    - alertas en proceso
+    - alertas atendidas
+    - viaje
+    - chofer
+    - ruta
+    - vehículo
+    - tipo
+    - fatiga
+    - fecha
+    - botón para ver detalle
+
+
+====================================================
+20. TELEGRAM
+====================================================
+
+El sistema envía Telegram cuando se crea una alerta nueva.
+
+Pasos para configurar:
+
+1. En Telegram buscar BotFather.
+2. Crear bot con:
+
+       /newbot
+
+3. Copiar token del bot.
+4. Abrir el bot y enviar:
+
+       /start
+
+5. Obtener chat_id:
+
+       https://api.telegram.org/botTOKEN/getUpdates
+
+6. Buscar:
+
+       "chat":{"id":...
+
+Si devuelve:
+
+       {"ok":true,"result":[]}
+
+mandar otro mensaje al bot y volver a abrir getUpdates.
+
+Archivo de configuración:
+
+    config/Telegram.php
+
+Debe tener:
+
+    botToken
+    baseUrl
+
+baseUrl debe ser accesible desde el celular.
+
+Ejemplo:
+
+    public static string $baseUrl = "http://192.168.11.2/SistemaMonitoreoTrailers";
+
+Guardar chat ID en usuario monitor:
+
+    UPDATE usuarios
+    SET telegram_chat_id = 'TU_CHAT_ID'
+    WHERE usuario = 'monitor';
+
+Prueba temporal:
+
+    api/test_telegram.php
+
+Debe borrarse después de probar.
+
+
+====================================================
+21. VOZ INTEGRADA POR PYTHON
+====================================================
+
+Ya no se usa sala externa.
+
+Nueva lógica:
+
+    Navegador del monitor
+        usa micrófono del monitor
+
+    Python del camión
+        usa micrófono del chofer
+        usa bocinas del chofer
+
+    Comunicación:
+        navegador monitor <-> Python camión
+
+No se necesita que el chofer abra pantalla.
+
+El monitor entra a detalle del viaje y se intenta iniciar voz automáticamente.
+
+Importante:
+El navegador del monitor debe aceptar permiso de micrófono.
+
+Si el monitor usa la PC donde está XAMPP y entra por:
+
+    http://localhost/SistemaMonitoreoTrailers
+
+el micrófono normalmente funciona porque localhost se considera seguro para pruebas.
+
+
+====================================================
+22. PUERTOS USADOS
+====================================================
+
+XAMPP / Apache:
+
+    80
+
+Cámara Python:
+
+    5000
+
+Voz Python:
+
+    5001
+
+Si no se ve cámara o no conecta voz:
+
+    - Revisar firewall.
+    - Revisar IP del camión.
+    - Revisar que Python esté corriendo.
+    - Revisar que la URL de cámara en MySQL sea correcta.
+
+
+====================================================
+23. CONFIGURACIÓN DE VOZ EN DETALLE DEL VIAJE
+====================================================
+
+detalle_viaje.php obtiene url_stream de cámara.
+
+Ejemplo:
+
+    http://192.168.11.5:5000/video_feed
+
+De esa URL obtiene el host:
+
+    192.168.11.5
+
+Y arma URL de voz:
+
+    http://192.168.11.5:5001
+
+El JS se conecta con:
+
+    assets/js/voz_python.js
+
+Y usa Socket.IO:
+
+    https://cdn.socket.io/4.7.5/socket.io.min.js
+
+
+====================================================
+24. SONIDOS DE CONEXIÓN Y DESCONEXIÓN
+====================================================
+
+Cuando el monitor entra al detalle:
+
+    - Se registra en monitor_viaje_activo.
+    - Python detecta monitor conectado.
+    - Suena monitor_conectado.mp3.
+
+Cuando el monitor sale del detalle:
+
+    - Deja de actualizar monitor_viaje_activo.
+    - Después de unos segundos se considera desconectado.
+    - Suena monitor_desconectado.mp3.
+
+Si hay alerta y el monitor no está conectado:
+
+    - Suena alerta.mp3 cada cierto tiempo.
+
+
+====================================================
+25. TABLAS PRINCIPALES
+====================================================
+
+usuarios
+choferes
+monitores
+operadores
+rutas
+vehiculos
+camaras
+viajes
+monitoreo
+alertas
+auditoria
+monitor_viaje_activo
+accesos_temporales
+senales_voz
+
+Nota:
+senales_voz era para WebRTC navegador-navegador. Con voz por Python puede quedar sin usarse.
+
+
+====================================================
+26. ERRORES COMUNES
+====================================================
+
+ERROR: No se ve la cámara
+
+Revisar:
+    - Python está corriendo.
+    - Abrir directo: http://IP_CAMION:5000/video_feed
+    - camaras.url_stream tiene IP correcta.
+    - id_vehiculo de cámara coincide con el viaje.
+    - ViajesModel trae camaras.url_stream.
+    - detalle_viaje.php usa $viaje['url_stream'].
+
+ERROR: Cámara abre directo pero no en detalle
+
+Revisar en MySQL:
+    SELECT * FROM camaras;
+
+Revisar viaje:
+    SELECT viajes.id, viajes.id_vehiculo, camaras.url_stream
+    FROM viajes
+    LEFT JOIN camaras ON viajes.id_vehiculo = camaras.id_vehiculo
+    WHERE viajes.id = 1;
+
+ERROR: Telegram no llega
+
+Revisar:
+    - Token correcto.
+    - Mandaste /start al bot.
+    - telegram_chat_id guardado en usuario monitor.
+    - La PC tiene internet.
+    - PHP tiene cURL activo o file_get_contents habilitado según implementación.
+
+ERROR: Popup no aparece
+
+Revisar:
+    - Estás como monitor.
+    - alerta_monitor.php devuelve hay_alerta true.
+    - alerta pertenece a viaje asignado.
+    - alerta atendida = 0.
+    - No estás ya en el detalle del mismo viaje.
+
+ERROR: MediaPipe no funciona
+
+Usar Python 3.11 e instalar:
+
+    py -3.11 -m pip install mediapipe==0.10.14
+
+ERROR: micrófono bloqueado
+
+Usar en monitor:
+
+    http://localhost/SistemaMonitoreoTrailers
+
+Si se usa IP, el navegador puede bloquear micrófono por no ser HTTPS.
+
+ERROR: voz no conecta
+
+Revisar:
+    - Python corriendo.
+    - Puerto 5001 abierto.
+    - Firewall permite Python.
+    - urlVozCamion apunta a IP del camión.
+    - Se cargó socket.io.
+    - Se aceptó permiso de micrófono.
+
+ERROR: playsound no reproduce
+
+Revisar:
+    - Archivos existen en python/audio.
+    - Nombres exactos:
+        alerta.mp3
+        monitor_conectado.mp3
+        monitor_desconectado.mp3
+    - playsound==1.2.2 instalado.
+
+
+====================================================
+27. CAMBIOS DE IP QUE DEBEN REVISARSE SI CAMBIA LA RED
+====================================================
+
+1. URL del sistema para otros dispositivos:
+
+    http://IP_XAMPP/SistemaMonitoreoTrailers
+
+2. URL de cámara en MySQL:
+
+    UPDATE camaras
+    SET url_stream = 'http://IP_CAMION:5000/video_feed'
+    WHERE id_vehiculo = 1;
+
+3. URLs en Python:
+
+    API_URL = "http://IP_XAMPP/SistemaMonitoreoTrailers/api/recibir_datos.php"
+    API_VIAJE_ACTIVO = "http://IP_XAMPP/SistemaMonitoreoTrailers/api/obtener_viaje_activo.php"
+    API_ESTADO_CHOFER = "http://IP_XAMPP/SistemaMonitoreoTrailers/api/obtener_estado_chofer.php"
+
+4. Telegram baseUrl:
+
+    public static string $baseUrl = "http://IP_XAMPP/SistemaMonitoreoTrailers";
+
+
+====================================================
+28. ORDEN RECOMENDADO DE PRUEBA PARA EXPOSICIÓN
+====================================================
+
+1. Abrir XAMPP.
+2. Iniciar Apache y MySQL.
+3. Ejecutar Python en computadora del camión.
+4. Entrar como admin.
+5. Mostrar usuarios, vehículos, rutas y cámara.
+6. Entrar como operador.
+7. Crear viaje.
+8. Entrar como monitor.
+9. Abrir monitoreo.
+10. Abrir detalle del viaje.
+11. Ver cámara.
+12. Ver que se conecta voz.
+13. Simular somnolencia.
+14. Mostrar popup.
+15. Mostrar Telegram en celular.
+16. Mostrar sonido en computadora del camión.
+17. Atender alerta.
+18. Completar viaje desde operador.
+19. Confirmar que ya no aparece al monitor.
+
+
+====================================================
+29. NOTAS IMPORTANTES
+====================================================
+
+- La cámara pertenece al vehículo, no al viaje.
+- La alerta pertenece al viaje.
+- Python usa ID del vehículo y busca el viaje activo.
+- El monitor solo ve viajes activos.
+- Telegram avisa al monitor cuando se crea una alerta.
+- La voz se maneja por Python, no por una sala externa.
+- El chofer no necesita abrir pantalla para la voz.
+- El monitor debe aceptar permiso de micrófono.
+- Para evitar bloqueos de micrófono, el monitor debe usar localhost si está en la PC con XAMPP.
+
+
+====================================================
+FIN DEL DOCUMENTO
+====================================================
